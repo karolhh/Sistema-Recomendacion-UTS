@@ -12,7 +12,7 @@ public class Format {
     private Boolean isFinish;
     private Integer teacherId;
     
-    // AGREGA ESTA LÍNEA (columnDefinition = "TEXT")
+    
     @Column(columnDefinition = "TEXT")
     private String observation;
     

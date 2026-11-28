@@ -27,14 +27,11 @@ public class CapacidadService {
         List<Teacher> docentes = teacherRepository.findAll();
         List<DocenteCapacidadDTO> resultado = new ArrayList<>();
 
-        // 1. CALCULAR LA DEMANDA (Total de proyectos * 2)
         long totalTrabajos = trabajoGradoRepository.count();
         long demandaTotal = totalTrabajos * 2; 
         
-        // 2. CALCULAR LA OFERTA
         int totalDocentes = docentes.size();
         
-        // 3. REGLA DINÁMICA (Solo sube créditos si hay MUCHOS trabajos)
         int factorAjuste = 0;
         if (totalDocentes > 0 && (demandaTotal / totalDocentes) > 5) {
             factorAjuste = (int) ((demandaTotal / totalDocentes) - 5);
@@ -45,18 +42,15 @@ public class CapacidadService {
             dto.setId(docente.getId());
             dto.setNombre(docente.getFirstName() + " " + docente.getLastName());
             
-            
             String tipoOriginal = docente.getEmploymentType() != null ? docente.getEmploymentType().trim() : "";
-            
             
             if (tipoOriginal.equalsIgnoreCase("N/A") || tipoOriginal.equalsIgnoreCase("n/a") || tipoOriginal.isEmpty()) {
                 tipoOriginal = "Cátedra";
             }
             
-            dto.setVinculacion(tipoOriginal); 
+            dto.setVinculacion(tipoOriginal);
 
-            // 4. ASIGNAR TOPE BASE
-            int topeBase = 1; // Cátedra 
+            int topeBase = 1; 
             String tipo = tipoOriginal.toLowerCase();
             
             if (tipo.contains("tiempo completo")) {
@@ -67,28 +61,28 @@ public class CapacidadService {
                 topeBase = 1;
             }
             
-            // Aplicamos ajuste solo a los de planta
             if (topeBase > 1) {
                 topeBase += factorAjuste;
             }
             
             dto.setCreditosBase(topeBase);
 
-            // 5. PROYECTOS YA ASIGNADOS
             long proyectosAsignados = asignacionRepository.countByDocenteId(Long.valueOf(docente.getId()));
             dto.setCreditosGastados(proyectosAsignados);
 
-            // 6. CRÉDITOS DISPONIBLES
             double creditosDisponibles = topeBase - proyectosAsignados;
+            
+            
+            if (creditosDisponibles < 0) {
+                creditosDisponibles = 0;
+            }
+            
             dto.setCreditosDisponibles(creditosDisponibles);
 
-            // 7. DISPONIBILIDAD
             dto.setPuedeSerDirector(creditosDisponibles > 0);
             dto.setPuedeSerEvaluador(creditosDisponibles > 0);
 
-            if (creditosDisponibles > 0) {
-                resultado.add(dto);
-            }
+            resultado.add(dto);
         }
 
         return resultado;

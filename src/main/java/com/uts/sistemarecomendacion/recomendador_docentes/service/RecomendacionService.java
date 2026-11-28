@@ -24,7 +24,6 @@ public class RecomendacionService {
     private CapacidadService capacidadService;
 
     public List<Map<String, Object>> recomendarDocentes(Long trabajoId) {
-        // 1. Buscar el trabajo de grado por ID
         Optional<TrabajoGrado> trabajoOpt = trabajoGradoRepository.findById(trabajoId);
         if (trabajoOpt.isEmpty()) {
             return Collections.emptyList();
@@ -33,17 +32,13 @@ public class RecomendacionService {
         TrabajoGrado trabajo = trabajoOpt.get();
         String tituloTrabajo = trabajo.getTitulo() != null ? trabajo.getTitulo().toLowerCase() : "";
         
-        // 2. Obtener solo los docentes con créditos disponibles
         List<DocenteCapacidadDTO> docentesConCreditos = capacidadService.calcularCapacidadTodos();
         
         if (docentesConCreditos.isEmpty()) {
             return Collections.emptyList();
         }
         
-        // 3. Obtener todos los docentes de la base de datos
         List<Teacher> todosLosDocentes = teacherRepository.findAll();
-        
-        // 4. Calcular puntaje para cada docente con créditos
         List<Map<String, Object>> recomendaciones = new ArrayList<>();
         
         for (DocenteCapacidadDTO docenteCapacidad : docentesConCreditos) {
@@ -60,12 +55,10 @@ public class RecomendacionService {
             String facultadDocente = docente.getFaculty() != null ? docente.getFaculty().toLowerCase() : "";
             String masterDocente = docente.getMaster() != null ? docente.getMaster().toLowerCase() : "";
             
-            // Puntaje base por ser del programa de Sistemas
             if (programaDocente.contains("sistema") || programaDocente.contains("software")) {
                 puntaje += 50;
             }
             
-            // Puntaje por coincidencia de palabras
             String[] palabrasTitulo = tituloTrabajo.split("\\s+");
             for (String palabra : palabrasTitulo) {
                 if (palabra.length() > 3) {
@@ -75,7 +68,6 @@ public class RecomendacionService {
                 }
             }
             
-            // Puntos extra por formación
             if (docente.getMaster() != null && !docente.getMaster().isEmpty()) puntaje += 15;
             if (docente.getDoctorate() != null && !docente.getDoctorate().isEmpty()) puntaje += 20;
             if (docente.getEmploymentType() != null && docente.getEmploymentType().toLowerCase().contains("tiempo completo")) {
@@ -89,17 +81,15 @@ public class RecomendacionService {
             recomendacion.put("programa", docente.getProgramName());
             recomendacion.put("master", docente.getMaster());
             recomendacion.put("puntaje", puntaje);
-            recomendacion.put("creditosDisponibles", docenteCapacidad.getCreditosDisponibles());
+            recomendacion.put("creditosDisponibles", docenteCapacidad.getCreditosDisponibles()); // <-- LÍNEA AGREGADA
             recomendacion.put("vinculacion", docente.getEmploymentType());
             recomendaciones.add(recomendacion);
         }
         
-        // 5. Ordenar por puntaje
         List<Map<String, Object>> ordenados = recomendaciones.stream()
                 .sorted((a, b) -> Integer.compare((int) b.get("puntaje"), (int) a.get("puntaje")))
                 .collect(Collectors.toList());
 
-        // 6. Crear respuesta con Director y Evaluador
         Map<String, Object> respuesta = new HashMap<>();
         
         if (!ordenados.isEmpty()) {

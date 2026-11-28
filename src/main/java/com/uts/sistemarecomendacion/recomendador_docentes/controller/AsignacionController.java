@@ -18,9 +18,10 @@ public class AsignacionController {
     @PostMapping("/manual")
     public ResponseEntity<?> asignarManual(@RequestBody Map<String, Object> request) {
         try {
+            // Convertimos los datos del JSON a Long de forma segura
             Long trabajoId = Long.valueOf(request.get("trabajoId").toString());
             Long docenteId = Long.valueOf(request.get("docenteId").toString());
-            String rol = request.get("rol").toString(); // "DIRECTOR" o "EVALUADOR"
+            String rol = request.get("rol").toString();
 
             Asignacion asignacion = asignacionService.asignar(trabajoId, docenteId, rol);
 
@@ -29,6 +30,8 @@ public class AsignacionController {
                 "asignacion", asignacion
             ));
         } catch (Exception e) {
+            // Si hay error, lo imprimimos en la consola de Eclipse
+            System.err.println("Error al asignar: " + e.getMessage());
             return ResponseEntity.badRequest().body("Error al asignar: " + e.getMessage());
         }
     }

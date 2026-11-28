@@ -1,124 +1,128 @@
 import { type ReactNode, useState } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { removeToken } from '../../utils/auth';
+import { Link, useLocation } from 'react-router-dom';
+import { 
+  MagnifyingGlassIcon, 
+  UserGroupIcon, 
+  Bars3Icon,
+  XMarkIcon
+} from '@heroicons/react/24/outline';
 
 interface MainLayoutProps {
   children: ReactNode;
 }
 
 export const MainLayout = ({ children }: MainLayoutProps) => {
-  const navigate = useNavigate();
   const location = useLocation();
-  
   const [isMenuOpen, setIsMenuOpen] = useState(true);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  const handleLogout = () => {
-    removeToken();
-    navigate('/login');
-  };
-
-  const toggleMenu = () => {
-    setIsMenuOpen(!isMenuOpen);
-  };
+  const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
+  const toggleMobileMenu = () => setIsMobileMenuOpen(!isMobileMenuOpen);
 
   const menuItems = [
-    { path: '/dashboard', label: 'Inicio', icon: '🏠' },
-    { path: '/buscar', label: 'Buscar Trabajo', icon: '🔍' },
-    { path: '/docentes', label: 'Gestión Docentes', icon: '👨‍🏫' },
+    { path: '/', label: 'Asignar Trabajos', icon: MagnifyingGlassIcon },
+    { path: '/docentes', label: 'Gestión Docentes', icon: UserGroupIcon },
   ];
 
   return (
-    <div className="min-h-screen bg-gray-50 flex">
+    <div className="h-screen bg-gray-50 flex overflow-hidden">
       
-      {/*  MENÚ LATERAL  */}
-      {isMenuOpen ? (
-        // MENÚ ABIERTO (Una sola tarjeta grande)
-        <aside className="m-4 w-64 bg-white rounded-xl shadow-sm flex flex-col transition-all duration-300">
-          <div className="h-[70px] border-b flex items-center justify-between p-4">
-            <img src="/logo-uts.png" alt="UTS" className="h-10 w-auto" />
-            <button 
-              onClick={toggleMenu} 
-              className="text-2xl text-gray-600 hover:text-[#9BC31C] focus:outline-none border border-gray-300 rounded-lg p-1"
-            >
-              ☰
-            </button>
-          </div>
+      {/* ======================= MENÚ LATERAL ======================= */}
+      <aside className={`hidden lg:flex m-4 mr-0 bg-white rounded-xl shadow-sm flex-col transition-all duration-300 ease-in-out ${isMenuOpen ? 'w-64' : 'w-20'}`}>
+        <div className={`h-[70px] border-b flex items-center ${isMenuOpen ? 'justify-between px-4' : 'justify-center px-2'}`}>
+          <img src="/logo-uts.png" alt="UTS" className={`transition-all duration-300 ${isMenuOpen ? 'h-10 w-auto opacity-100' : 'w-0 opacity-0 overflow-hidden'}`} />
+          <button onClick={toggleMenu} className="text-gray-600 hover:text-[#9BC31C] focus:outline-none border border-gray-200 rounded-lg p-2 hover:bg-gray-50 transition-colors flex-shrink-0">
+            <Bars3Icon className="h-6 w-6" />
+          </button>
+        </div>
 
-          <nav className="flex-1 p-4 space-y-2">
-            {menuItems.map((item) => (
+        <nav className="flex-1 p-3 space-y-2 overflow-y-auto">
+          {menuItems.map((item) => {
+            const Icon = item.icon;
+            return (
               <Link
                 key={item.path}
                 to={item.path}
-                className={`flex items-center gap-3 px-4 py-3 rounded-lg transition ${
+                className={`flex items-center rounded-lg transition-all duration-300 ${
+                  isMenuOpen ? 'px-4 py-3 gap-3' : 'justify-center p-3'
+                } ${
                   location.pathname === item.path
-                    ? 'bg-[#9BC31C] text-white font-semibold'
+                    ? 'bg-[#9BC31C] text-white font-semibold shadow-sm'
                     : 'text-gray-600 hover:bg-gray-100'
                 }`}
+                title={!isMenuOpen ? item.label : ''}
               >
-                <span className="text-lg">{item.icon}</span>
-                <span>{item.label}</span>
+                <Icon className="h-6 w-6 flex-shrink-0" />
+                <span className={`whitespace-nowrap transition-all duration-300 ${isMenuOpen ? 'opacity-100 block' : 'opacity-0 hidden'}`}>
+                  {item.label}
+                </span>
               </Link>
-            ))}
-          </nav>
-        </aside>
-      ) : (
-        // MENÚ CERRADO (Dos tarjetas separadas: Botón arriba, Íconos abajo)
-        <div className="m-4 w-20 flex flex-col gap-4 transition-all duration-300">
-          {/*  Botón Hamburguesa */}
-          <div className="bg-white rounded-xl shadow-sm p-4 flex justify-center">
-            <button 
-              onClick={toggleMenu} 
-              className="text-2xl text-gray-600 hover:text-[#9BC31C] focus:outline-none border border-gray-300 rounded-lg p-2"
-            >
-              ☰
-            </button>
-          </div>
+            );
+          })}
+        </nav>
+      </aside>
 
-          {/* Tarjeta de los Íconos */}
-          <div className="bg-white rounded-xl shadow-sm p-2 flex-1 flex flex-col items-center space-y-4 pt-4">
-            {menuItems.map((item) => (
-              <Link
-                key={item.path}
-                to={item.path}
-                className={`flex items-center justify-center w-12 h-12 rounded-lg transition ${
-                  location.pathname === item.path
-                    ? 'bg-[#9BC31C] text-white shadow-md'
-                    : 'text-gray-400 hover:bg-gray-100 hover:text-gray-600'
-                }`}
-                title={item.label} 
-              >
-                <span className="text-2xl">{item.icon}</span>
-              </Link>
-            ))}
-          </div>
+      {/* ======================= MENÚ MÓVIL ======================= */}
+      {isMobileMenuOpen && (
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div className="fixed inset-0 bg-black bg-opacity-50" onClick={toggleMobileMenu}></div>
+          <aside className="relative w-64 max-w-sm bg-white h-full shadow-xl flex flex-col">
+            <div className="h-[70px] border-b flex items-center justify-between px-4">
+              <img src="/logo-uts.png" alt="UTS" className="h-10 w-auto" />
+              <button onClick={toggleMobileMenu} className="text-gray-500 hover:text-red-500 p-2">
+                <XMarkIcon className="h-6 w-6" />
+              </button>
+            </div>
+            <nav className="flex-1 p-4 space-y-2">
+              {menuItems.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    onClick={toggleMobileMenu}
+                    className={`flex items-center gap-3 px-4 py-3 rounded-lg transition ${
+                      location.pathname === item.path
+                        ? 'bg-[#9BC31C] text-white font-semibold'
+                        : 'text-gray-600 hover:bg-gray-100'
+                    }`}
+                  >
+                    <Icon className="h-6 w-6" />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          </aside>
         </div>
       )}
 
-      {/*  CONTENIDO PRINCIPAL */}
-      <div className="flex-1 flex flex-col w-full overflow-hidden">
-        {/* Topbar */}
-        <header className="bg-white shadow-sm h-[70px] px-6 flex justify-between items-center m-4 ml-0 rounded-xl">
-          <h1 className="text-xl font-semibold text-gray-800 hidden sm:block">Bienvenido</h1>
-          
-          <div className="flex items-center gap-4 ml-auto">
-            <div className="flex items-center gap-2">
-              <div className="w-9 h-9 bg-gray-200 rounded-full flex items-center justify-center text-gray-500">
-                👤
-              </div>
-              <span className="text-sm text-gray-600 font-medium hidden md:block">
-                Comité de Trabajos de Grado
-              </span>
-            </div>
-            <button
-              onClick={handleLogout}
-              className="text-sm text-red-500 hover:text-red-700 font-medium"
-            >
-              Cerrar Sesión
+      {/* ======================= CONTENIDO PRINCIPAL ======================= */}
+      <div className="flex-1 flex flex-col p-2 sm:p-4 overflow-hidden w-full h-screen">
+        
+        {/* HEADER (Topbar) */}
+        <header className="bg-white shadow-sm h-[70px] px-4 sm:px-6 flex justify-between items-center rounded-xl mb-4 shrink-0">
+          <div className="flex items-center gap-3">
+            <button onClick={toggleMobileMenu} className="lg:hidden text-gray-600 hover:text-[#9BC31C] p-1">
+              <Bars3Icon className="h-7 w-7" />
             </button>
+            <h1 className="text-lg sm:text-xl font-semibold text-gray-800 hidden sm:block">
+              Sistema de Recomendación
+            </h1>
+          </div>
+          
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 bg-gray-200 rounded-full flex items-center justify-center text-gray-500">
+              👤
+            </div>
+            <span className="text-sm text-gray-600 font-medium hidden md:block">
+              Comité de Trabajos de Grado
+            </span>
           </div>
         </header>
 
-        <main className="p-6 pt-0 flex-1 overflow-auto">
+        {}
+        <main className="flex-1 overflow-hidden bg-white rounded-xl shadow-sm">
           {children}
         </main>
       </div>

@@ -63,7 +63,7 @@ public class GestionDocentesService {
                 proyectoDto.setTrabajoId(asignacion.getTrabajoGradoId());
                 proyectoDto.setRol(asignacion.getRol());
 
-                // 4. BUSCAR EL TRABAJO (pero solo si es necesario)
+                // 4. BUSCAR EL TRABAJO 
                 Optional<TrabajoGrado> trabajoOpt = trabajoGradoRepository.findById(asignacion.getTrabajoGradoId());
                 if (trabajoOpt.isPresent()) {
                     TrabajoGrado trabajo = trabajoOpt.get();

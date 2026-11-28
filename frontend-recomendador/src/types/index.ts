@@ -6,7 +6,7 @@ export interface Docente {
   vinculacion: string;
   master?: string;
   puntaje?: number;
-  creditosDisponibles?: number;
+  creditosDisponibles?: number; 
 }
 
 export interface TrabajoGrado {

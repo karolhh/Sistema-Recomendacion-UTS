@@ -31,8 +31,7 @@ public class SqlExtractorService {
             
             String contenido = sb.toString();
             
-            // Expresión regular para encontrar INSERT INTO ... VALUES (...);
-            // Busca desde INSERT INTO hasta el punto y coma final
+            
             Pattern pattern = Pattern.compile("INSERT INTO\\s+\\S+\\s*\\([^)]*\\)\\s*VALUES\\s*\\(.*?\\);", Pattern.DOTALL);
             Matcher matcher = pattern.matcher(contenido);
             
