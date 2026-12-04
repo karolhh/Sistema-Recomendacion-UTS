@@ -42,6 +42,12 @@ public class RecomendacionService {
         List<Map<String, Object>> recomendaciones = new ArrayList<>();
         
         for (DocenteCapacidadDTO docenteCapacidad : docentesConCreditos) {
+            
+            // --- VALIDACIÓN: Si tiene 0 créditos, no se recomienda automáticamente ---
+            if (docenteCapacidad.getCreditosDisponibles() <= 0) {
+                continue; 
+            }
+
             Optional<Teacher> docenteOpt = todosLosDocentes.stream()
                 .filter(d -> d.getId().equals(docenteCapacidad.getId()))
                 .findFirst();
@@ -81,7 +87,7 @@ public class RecomendacionService {
             recomendacion.put("programa", docente.getProgramName());
             recomendacion.put("master", docente.getMaster());
             recomendacion.put("puntaje", puntaje);
-            recomendacion.put("creditosDisponibles", docenteCapacidad.getCreditosDisponibles()); // <-- LÍNEA AGREGADA
+            recomendacion.put("creditosDisponibles", docenteCapacidad.getCreditosDisponibles()); 
             recomendacion.put("vinculacion", docente.getEmploymentType());
             recomendaciones.add(recomendacion);
         }

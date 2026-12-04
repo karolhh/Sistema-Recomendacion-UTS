@@ -6,9 +6,11 @@ export const GestionDocentesPage = () => {
   const [docentes, setDocentes] = useState<DocenteDetalle[]>([]);
   const [docenteDetalle, setDocenteDetalle] = useState<DocenteDetalle | null>(null);
 
+  // ESTADOS DEL FILTRO
   const [filtroTexto, setFiltroTexto] = useState('');
   const [filtroCategoria, setFiltroCategoria] = useState<string>('todos');
   const [ordenAscendente, setOrdenAscendente] = useState(true);
+  const [ordenProyectos, setOrdenProyectos] = useState<string>('ninguno'); 
 
   useEffect(() => {
     cargarDocentes();
@@ -30,25 +32,36 @@ export const GestionDocentesPage = () => {
     return vinculacion;
   };
 
+  // --- LÓGICA DE FILTRADO Y ORDENAMIENTO ---
   const docentesFiltradosYOrdenados = docentes
     .filter((d) => {
+      // 1. Filtrar por texto
       const coincideTexto = 
         d.nombre.toLowerCase().includes(filtroTexto.toLowerCase()) || 
         d.email.toLowerCase().includes(filtroTexto.toLowerCase());
       if (!coincideTexto) return false;
 
+      // 2. Filtrar por Categoría (Vinculación / Disponibilidad)
       const vinculacion = obtenerVinculacion(d.vinculacion).toLowerCase();
-      
-      if (filtroCategoria === 'todos') return true;
-      if (filtroCategoria === 'tiempo completo') return vinculacion.includes('tiempo completo');
-      if (filtroCategoria === 'medio tiempo') return vinculacion.includes('medio tiempo');
-      if (filtroCategoria === 'catedra') return vinculacion.includes('cátedra');
-      if (filtroCategoria === 'disponibles') return d.creditosDisponibles > 0;
-      if (filtroCategoria === 'no disponibles') return d.creditosDisponibles <= 0;
+      if (filtroCategoria !== 'todos') {
+        if (filtroCategoria === 'tiempo completo' && !vinculacion.includes('tiempo completo')) return false;
+        if (filtroCategoria === 'medio tiempo' && !vinculacion.includes('medio tiempo')) return false;
+        if (filtroCategoria === 'catedra' && !vinculacion.includes('cátedra')) return false;
+        if (filtroCategoria === 'disponibles' && d.creditosDisponibles <= 0) return false;
+        if (filtroCategoria === 'no disponibles' && d.creditosDisponibles > 0) return false;
+      }
 
       return true;
     })
     .sort((a, b) => {
+      // 3. ORDENAMIENTO POR PROYECTOS
+      if (ordenProyectos === 'mayor') {
+        return b.totalProyectos - a.totalProyectos;
+      } else if (ordenProyectos === 'menor') {
+        return a.totalProyectos - b.totalProyectos;
+      }
+      
+      // 4. Orden Alfabético (por defecto)
       const nombreA = a.nombre.toLowerCase();
       const nombreB = b.nombre.toLowerCase();
       return ordenAscendente ? nombreA.localeCompare(nombreB) : nombreB.localeCompare(nombreA);
@@ -69,7 +82,7 @@ export const GestionDocentesPage = () => {
           <span className="text-sm text-gray-500">Total: {docentesFiltradosYOrdenados.length} docentes</span>
         </div>
         
-        {/* FILTROS RESPONSIVE */}
+        {/* BARRA DE FILTROS */}
         <div className="flex flex-col md:flex-row gap-2 md:gap-3 mb-4 w-full">
           <input 
             type="text" 
@@ -78,11 +91,13 @@ export const GestionDocentesPage = () => {
             onChange={(e) => setFiltroTexto(e.target.value)} 
             className="w-full md:flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#9BC31C]" 
           />
-          <div className="flex gap-2 w-full md:w-auto">
+          
+          <div className="flex flex-wrap gap-2 w-full md:w-auto">
+            {/* FILTRO VINCULACIÓN */}
             <select
               value={filtroCategoria}
               onChange={(e) => setFiltroCategoria(e.target.value)}
-              className="w-1/2 md:w-auto px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#9BC31C] bg-gray-50 text-gray-700"
+              className="flex-1 md:w-auto px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#9BC31C] bg-gray-50 text-gray-700"
             >
               <option value="todos">Filtrar: Todos</option>
               <option value="tiempo completo">T. Completo</option>
@@ -91,10 +106,23 @@ export const GestionDocentesPage = () => {
               <option value="disponibles">Disponibles</option>
               <option value="no disponibles">No Disponibles</option>
             </select>
+
+            {/* SELECT: ORDENAR POR PROYECTOS */}
+            <select
+              value={ordenProyectos}
+              onChange={(e) => setOrdenProyectos(e.target.value)}
+              className="flex-1 md:w-auto px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#9BC31C] bg-gray-50 text-gray-700"
+            >
+              <option value="ninguno">Ordenar: Normal</option>
+              <option value="mayor">Proyectos: Mayor a Menor</option>
+              <option value="menor">Proyectos: Menor a Mayor</option>
+            </select>
+
+            {/* ORDEN ALFABÉTICO */}
             <select
               value={ordenAscendente ? 'asc' : 'desc'}
               onChange={(e) => setOrdenAscendente(e.target.value === 'asc')}
-              className="w-1/2 md:w-auto px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#9BC31C] bg-gray-50 text-gray-700"
+              className="flex-1 md:w-auto px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#9BC31C] bg-gray-50 text-gray-700"
             >
               <option value="asc">A - Z</option>
               <option value="desc">Z - A</option>
@@ -102,9 +130,8 @@ export const GestionDocentesPage = () => {
           </div>
         </div>
         
-        {/* CONTENEDOR DE LA TABLA CON SCROLL HORIZONTAL EN MÓVILES */}
         <div className="flex-1 overflow-auto border border-gray-200 rounded-lg">
-          <div className="min-w-[800px]"> {/* Ancho mínimo para que no se aplaste en celular */}
+          <div className="min-w-[800px]">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-gray-100 text-gray-600 text-sm">
